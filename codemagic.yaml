@@ -7,6 +7,8 @@ workflows:
     integrations:
       app_store_connect: sift_app_store_connect
     environment:
+      groups:
+        - certificates
       vars:
         BUNDLE_ID: "za.co.sift.app"
         APP_STORE_APPLE_ID: 6818911649
@@ -25,7 +27,10 @@ workflows:
       - name: Set up code signing
         script: |
           keychain initialize
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY \
+            --create
           keychain add-certificates
           xcode-project use-profiles
       - name: Build Flutter iOS app and bump the build number past the last TestFlight upload
