@@ -208,3 +208,7 @@ Object.assign(exports, require("./faceVerify"));
 
 // Admin broadcasts → drivers (full-screen in-app + FCM topic push).
 Object.assign(exports, require("./announcements"));
+
+// Email OTP login (replaces Twilio as the verified-identity channel; phone
+// is now collected but unverified — see profile_setup_screen.dart).
+Object.assign(exports, require("./emailOtp"));

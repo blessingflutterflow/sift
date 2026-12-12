@@ -60,7 +60,7 @@ const List<_OnboardingScreenContent> _slides = [
         'Watch your driver approach in real time and follow your whole trip live on the map.',
   ),
   _OnboardingScreenContent(
-    icon: Icons.account_balance_wallet_outlined,
+    icon: Icons.payments_outlined,
     title: 'Pay your way',
     body:
         'Card or cash, your choice — with a clear, upfront fare before you ever confirm a ride.',

@@ -29,7 +29,6 @@ import '../../features/parcel/parcel_tracking_screen.dart';
 import '../../features/parcel/send_parcel_screen.dart';
 import '../../features/trip/trip_follow_screen.dart';
 import '../../features/payments/payment_methods_screen.dart';
-import '../../features/wallet/wallet_screen.dart';
 import '../../features/places/saved_places_screen.dart';
 import '../../features/ride_request/destination_screen.dart';
 import '../../features/ride_request/matching_screen.dart';
@@ -69,7 +68,6 @@ class AppRouter {
 
   // Payments
   static const String payments = '/payments';
-  static const String wallet = '/wallet';
 
   // Shared live trip (opened via sift://trip/<id> deep link)
   static const String follow = '/follow';
@@ -129,7 +127,6 @@ class AppRouter {
       ),
       _route(rideOptions, const RideOptionsScreen()),
       _route(payments, const PaymentMethodsScreen()),
-      _route(wallet, const WalletScreen()),
       GoRoute(
         path: follow,
         builder: (context, state) =>

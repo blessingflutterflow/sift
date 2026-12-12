@@ -166,9 +166,7 @@ exports.onRideNotify = onDocumentUpdated(
         case "completed": {
           const completeMsg = after.paymentMethod === "card"
             ? `R${total} — charging your card.`
-            : after.paymentMethod === "wallet"
-              ? `R${total} paid from your Sift wallet.`
-              : `Please pay R${total} cash to your driver.`;
+            : `Please pay R${total} cash to your driver.`;
           await push(rider, "Trip complete", completeMsg, { type: "ride", rideId });
           break;
         }

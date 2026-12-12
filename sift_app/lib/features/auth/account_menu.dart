@@ -238,16 +238,6 @@ Future<void> showAccountMenu(BuildContext context, WidgetRef ref) {
           ],
           if (!session.isDriver) ...[
             ListTile(
-              leading: const Icon(Icons.account_balance_wallet_outlined,
-                  color: AppColors.dark),
-              title: const Text('Wallet',
-                  style: TextStyle(fontWeight: FontWeight.w600)),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                context.push(AppRouter.wallet);
-              },
-            ),
-            ListTile(
               leading:
                   const Icon(Icons.credit_card, color: AppColors.dark),
               title: const Text('Payment methods',

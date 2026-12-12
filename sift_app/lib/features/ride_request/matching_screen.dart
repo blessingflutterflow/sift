@@ -702,30 +702,6 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen>
 
   /// Payment state line on the completed sheet. Cash → tell the rider what to
   /// hand over; card → charging/paid/failed, with Pay now to recover failures.
-  /// "Pay R… now" button — settles an unpaid trip via a fresh card checkout.
-  Widget _payNowButton(Ride r) {
-    return SizedBox(
-      width: double.infinity,
-      height: 46,
-      child: OutlinedButton(
-        onPressed: _payingDebt ? null : () => _payOutstanding(r),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.green,
-          side: const BorderSide(color: AppColors.selectedBorder, width: 1.5),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(23)),
-        ),
-        child: _payingDebt
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: AppColors.green))
-            : Text('Pay R${r.displayFare.toStringAsFixed(0)} now',
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-      ),
-    );
-  }
 
   Widget _paymentLine(Ride r) {
     if (r.paymentMethod == 'cash') {
@@ -738,32 +714,6 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen>
         child: Text('Pay R${r.displayFare.toStringAsFixed(0)} cash to your driver',
             style: const TextStyle(
                 color: AppColors.green, fontWeight: FontWeight.w700)),
-      );
-    }
-    if (r.paymentMethod == 'wallet') {
-      if (r.paymentStatus == 'paid') {
-        return const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.account_balance_wallet,
-                size: 18, color: AppColors.green),
-            SizedBox(width: 6),
-            Text('Paid from your Sift wallet',
-                style: TextStyle(
-                    color: AppColors.green, fontWeight: FontWeight.w700)),
-          ],
-        );
-      }
-      // Balance didn't cover it → settle the trip via card checkout.
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text("Wallet balance didn't cover the trip",
-              style: TextStyle(
-                  color: Color(0xFFE0524D), fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _payNowButton(r),
-        ],
       );
     }
     return switch (r.paymentStatus) {

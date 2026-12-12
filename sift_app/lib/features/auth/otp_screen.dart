@@ -9,7 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/config.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
-import '../../data/services/otp_service.dart';
+import '../../data/services/email_otp_service.dart';
 import '../../shared/widgets/primary_button.dart';
 import 'auth_routing.dart';
 import 'session_controller.dart';
@@ -42,9 +42,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
     setState(() => _verifying = true);
     try {
-      final phone = ref.read(sessionProvider).phone;
-      final uid =
-          await ref.read(otpServiceProvider).verifyOtp(phone, _controller.text);
+      final email = ref.read(sessionProvider).email;
+      final uid = await ref
+          .read(emailOtpServiceProvider)
+          .verifyOtp(email, _controller.text);
       // Returning users go straight to their home; new users to role select.
       final dest = await resolvePostAuthDestination(ref, uid);
       if (mounted) context.go(dest);
@@ -98,7 +99,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final phone = ref.watch(sessionProvider).phone;
+    final email = ref.watch(sessionProvider).email;
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -129,9 +130,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      phone.isEmpty
-                          ? 'We texted a 6-digit code to your phone.'
-                          : 'We texted a 6-digit code to $phone.',
+                      email.isEmpty
+                          ? 'We emailed a 6-digit code to you.'
+                          : 'We emailed a 6-digit code to $email.',
                       style: const TextStyle(
                           fontSize: 15, color: AppColors.muted, height: 1.4),
                     ),

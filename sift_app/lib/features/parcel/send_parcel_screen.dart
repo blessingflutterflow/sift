@@ -349,7 +349,6 @@ class _SendParcelScreenState extends ConsumerState<SendParcelScreen> {
       children: [
         chip('cash', Icons.payments_outlined, 'Cash'),
         chip('card', Icons.credit_card, 'Card'),
-        chip('wallet', Icons.account_balance_wallet_outlined, 'Wallet'),
       ],
     );
   }

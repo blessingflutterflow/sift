@@ -13,7 +13,6 @@ import '../../data/models/ride.dart';
 import '../../data/repositories/payment_repository.dart';
 import '../../data/repositories/ride_repository.dart';
 import '../../data/repositories/surge_repository.dart';
-import '../../data/repositories/wallet_repository.dart';
 import '../auth/session_controller.dart';
 import 'models/pricing_config.dart';
 import 'models/ride_tier.dart';
@@ -36,10 +35,9 @@ class _RideOptionsScreenState extends ConsumerState<RideOptionsScreen> {
   int _selected = 0;
   bool _requesting = false;
 
-  /// 'cash', 'card' (default vaulted card), or 'wallet' (prepaid balance).
+  /// 'cash' or 'card' (default vaulted card).
   String _payMethod = 'cash';
   PaymentMethod? _defaultCard;
-  double _walletBalance = 0;
 
   /// Set when the rider books for later (advance booking, up to 7 days).
   DateTime? _scheduledFor;
@@ -51,7 +49,6 @@ class _RideOptionsScreenState extends ConsumerState<RideOptionsScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _loadDefaultCard();
-    _loadWallet();
     _loadSurge();
   }
 
@@ -62,13 +59,6 @@ class _RideOptionsScreenState extends ConsumerState<RideOptionsScreen> {
         .read(surgeRepositoryProvider)
         .surgeForPoint(pickup.latitude, pickup.longitude);
     if (mounted) setState(() => _surge = surge);
-  }
-
-  Future<void> _loadWallet() async {
-    final uid = ref.read(sessionProvider).uid;
-    if (uid == null) return;
-    final balance = await ref.read(walletRepositoryProvider).balance(uid);
-    if (mounted) setState(() => _walletBalance = balance);
   }
 
   Future<void> _loadDefaultCard() async {
@@ -111,17 +101,6 @@ class _RideOptionsScreenState extends ConsumerState<RideOptionsScreen> {
                   ? const Icon(Icons.check_circle, color: AppColors.green)
                   : null,
               onTap: () => Navigator.pop(sheetContext, 'cash'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.account_balance_wallet_outlined,
-                  color: AppColors.dark, size: 26),
-              title: Text('Wallet · R${_walletBalance.toStringAsFixed(2)}',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Pay from your prepaid balance'),
-              trailing: _payMethod == 'wallet'
-                  ? const Icon(Icons.check_circle, color: AppColors.green)
-                  : null,
-              onTap: () => Navigator.pop(sheetContext, 'wallet'),
             ),
             if (card != null)
               ListTile(
@@ -747,22 +726,11 @@ class _RideOptionsScreenState extends ConsumerState<RideOptionsScreen> {
   Widget _payRow() {
     final card = _defaultCard;
     final usingCard = _payMethod == 'card' && card != null;
-    final usingWallet = _payMethod == 'wallet';
-    final IconData icon = usingWallet
-        ? Icons.account_balance_wallet_outlined
-        : usingCard
-            ? Icons.credit_card
-            : Icons.payments_outlined;
-    final title = usingWallet
-        ? 'Wallet · R${_walletBalance.toStringAsFixed(2)}'
-        : usingCard
-            ? card.label
-            : 'Cash';
-    final subtitle = usingWallet
-        ? 'Paid from your Sift wallet'
-        : usingCard
-            ? 'Charged automatically after the trip'
-            : 'Pay the driver directly';
+    final IconData icon = usingCard ? Icons.credit_card : Icons.payments_outlined;
+    final title = usingCard ? card.label : 'Cash';
+    final subtitle = usingCard
+        ? 'Charged automatically after the trip'
+        : 'Pay the driver directly';
     return InkWell(
       onTap: _choosePayment,
       child: Container(
@@ -775,7 +743,7 @@ class _RideOptionsScreenState extends ConsumerState<RideOptionsScreen> {
             Icon(
               icon,
               size: 22,
-              color: (usingCard || usingWallet) ? AppColors.dark : AppColors.green,
+              color: usingCard ? AppColors.dark : AppColors.green,
             ),
             const SizedBox(width: 12),
             Expanded(

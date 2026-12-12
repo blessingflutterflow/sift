@@ -152,7 +152,7 @@ class Parcel {
   final double? finalFare;
   final double? commission;
   final double? driverEarning;
-  final String paymentMethod; // cash | card | wallet
+  final String paymentMethod; // cash | card
   final String paymentStatus; // unpaid | cash | processing | paid | due
   final String? driverId;
   final String? driverName;

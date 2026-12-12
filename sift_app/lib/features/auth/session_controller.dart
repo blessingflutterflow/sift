@@ -14,6 +14,9 @@ class SessionController extends Notifier<SessionState> {
 
   void setPhone(String phone) => state = state.copyWith(phone: phone);
 
+  /// Set during login (email is now the verified identity, not phone).
+  void setEmail(String email) => state = state.copyWith(email: email);
+
   void setUid(String uid) => state = state.copyWith(uid: uid);
 
   /// Restore a returning user's session (auto-login) from their stored profile.
@@ -48,11 +51,17 @@ class SessionController extends Notifier<SessionState> {
       state = state.copyWith(docExpiry: docExpiry);
 
   /// Saving the profile finalizes a rider (auto-approved) but leaves a driver
-  /// at `none` until they submit documents.
-  void saveProfile({required String name, required String email}) {
+  /// at `none` until they submit documents. [phone] is contact info only —
+  /// collected here, not OTP-verified (email is the verified login identity).
+  void saveProfile({
+    required String name,
+    required String email,
+    String? phone,
+  }) {
     state = state.copyWith(
       name: name,
       email: email,
+      phone: phone ?? state.phone,
       status: state.role == UserRole.rider
           ? ApprovalStatus.approved
           : ApprovalStatus.none,

@@ -371,25 +371,8 @@ exports.completeRide = onCall(
       );
       const method = r.paymentMethod || "cash";
       const cash = method === "cash";
-      const isWallet = method === "wallet";
 
-      // Wallet pays from the rider's prepaid balance — read it before any
-      // writes (Firestore requires all reads first in a transaction).
-      let walletRef = null;
-      let walletPaid = false;
-      if (isWallet) {
-        walletRef = db().collection("wallets").doc(r.riderId);
-        const wsnap = await txn.get(walletRef);
-        walletPaid = (wsnap.data()?.balance || 0) >= finalFare;
-      }
-
-      const paymentStatus = cash
-        ? "cash"
-        : isWallet
-          ? walletPaid
-            ? "paid"
-            : "due"
-          : "processing";
+      const paymentStatus = cash ? "cash" : "processing";
 
       txn.update(ref, {
         status: "completed",
@@ -399,7 +382,6 @@ exports.completeRide = onCall(
         commission,
         driverEarning,
         // cash: settled now. card: 'processing' until the webhook confirms.
-        // wallet: 'paid' if the balance covered it, else 'due'.
         paymentStatus,
       });
 
@@ -427,61 +409,12 @@ exports.completeRide = onCall(
         });
       }
 
-      // Wallet covered the fare: deduct it, record rider + driver entries.
-      if (isWallet && walletPaid) {
-        txn.set(
-          walletRef,
-          {
-            balance: admin.firestore.FieldValue.increment(-finalFare),
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          },
-          { merge: true }
-        );
-        txn.set(walletRef.collection("entries").doc(), {
-          type: "ride_payment",
-          rideId,
-          amount: finalFare,
-          balanceDelta: -finalFare,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-        // Driver earning recorded for the dashboard (cash-debt unchanged).
-        const dEntry = db()
-          .collection("ledgers")
-          .doc(uid)
-          .collection("entries")
-          .doc();
-        txn.set(dEntry, {
-          type: "trip_earning_wallet",
-          rideId,
-          method: "wallet",
-          finalFare,
-          commission,
-          driverEarning,
-          balanceDelta: 0,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-        txn.set(db().collection("transactions").doc(`wallet_trip_${rideId}`), {
-          reference: `wallet_trip_${rideId}`,
-          rideId,
-          riderId: r.riderId,
-          driverId: uid,
-          amount: finalFare,
-          commission,
-          driverEarning,
-          method: "wallet",
-          type: "trip",
-          status: "success",
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      }
-
       return {
         finalFare,
         commission,
         driverEarning,
         method,
         cash,
-        isWallet,
         riderId: r.riderId,
       };
     });
@@ -489,7 +422,7 @@ exports.completeRide = onCall(
     // Phase 2 (card only, outside the txn): charge the vaulted card with the
     // commission split. The webhook flips paymentStatus → paid and records the
     // earning; if we can't even initiate, mark the ride payment_due.
-    if (!result.cash && !result.isWallet && !result.alreadyDone) {
+    if (!result.cash && !result.alreadyDone) {
       try {
         await chargeTripCard({
           rideId,

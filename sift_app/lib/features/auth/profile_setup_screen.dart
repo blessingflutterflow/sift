@@ -28,12 +28,14 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
+  final _phone = TextEditingController();
   final _picker = ImagePicker();
   File? _photo;
   bool _busy = false;
 
   /// Full name must be at least two words (name + surname), a valid-looking
-  /// email, and a profile photo — all three are required to continue.
+  /// email, a contact number — not OTP-verified, used for ride contact only
+  /// — and a profile photo — all required to continue.
   bool get _hasFullName {
     final parts =
         _name.text.trim().split(RegExp(r'\s+')).where((p) => p.length >= 2);
@@ -41,19 +43,27 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   }
 
   bool get _valid =>
-      _hasFullName && _email.text.contains('@') && _photo != null;
+      _hasFullName &&
+      _email.text.contains('@') &&
+      _phone.text.trim().length >= 7 &&
+      _photo != null;
 
   @override
   void initState() {
     super.initState();
+    // Email is already known — it's the verified login identity. Let the
+    // user see/adjust it here rather than retype it; phone starts blank.
+    _email.text = ref.read(sessionProvider).email;
     _name.addListener(() => setState(() {}));
     _email.addListener(() => setState(() {}));
+    _phone.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
@@ -67,7 +77,11 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     final session = ref.read(sessionProvider.notifier);
-    session.saveProfile(name: _name.text.trim(), email: _email.text.trim());
+    session.saveProfile(
+      name: _name.text.trim(),
+      email: _email.text.trim(),
+      phone: _phone.text.trim(),
+    );
     final s = ref.read(sessionProvider);
 
     // Save the profile via the server callable — reliable (Admin SDK, no client
@@ -190,6 +204,17 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     _label('Email'),
                     _field(_email, 'jane@example.com',
                         TextInputType.emailAddress),
+                    const SizedBox(height: 18),
+                    _label('Phone number'),
+                    _field(_phone, '+27 71 234 5678', TextInputType.phone),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Text(
+                        "This is how a driver or rider reaches you — we don't "
+                        'verify it, so please get it right.',
+                        style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                      ),
+                    ),
                   ],
                 ),
               ),

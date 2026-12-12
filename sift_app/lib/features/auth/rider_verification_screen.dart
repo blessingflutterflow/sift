@@ -13,9 +13,11 @@ import '../../data/services/storage_service.dart';
 import '../../shared/widgets/primary_button.dart';
 import 'session_controller.dart';
 
-/// Rider identity check (anti-fraud): capture an ID photo + a live selfie, then
-/// AWS Rekognition confirms they're the same person. Auto-approves on a strong
-/// match, sends borderline cases to admin review.
+/// Rider identity check (anti-fraud): capture an ID photo + a live selfie.
+/// Both get uploaded to Storage; the server asks a vision model (via
+/// OpenRouter) whether they're the same person. No AWS, no on-device ML —
+/// just a cheap LLM call. Auto-approves on a strong match, sends borderline
+/// cases to admin review.
 class RiderVerificationScreen extends ConsumerStatefulWidget {
   const RiderVerificationScreen({super.key});
 

@@ -7,12 +7,8 @@
  * Sent via Resend (https://resend.com) using the global fetch in Node 22 — no
  * SDK dependency. The API key lives in Functions Secrets (RESEND_API_KEY).
  *
- * DELIVERABILITY / SPAM NOTE:
- *   `FROM` currently uses Resend's shared test sender. On the free tier without
- *   a verified domain, Resend only delivers to your own Resend-account email —
- *   fine for testing. For real riders, verify a domain in Resend (adds SPF/DKIM)
- *   and change FROM to e.g. "Sift <receipts@yourdomain>". That one change +
- *   the DNS records is what keeps receipts out of spam.
+ * DELIVERABILITY: avisotech.org is verified on Resend (SPF/DKIM live), so
+ * this now delivers to real riders, not just the Resend account's own email.
  */
 const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
@@ -24,7 +20,7 @@ const REGION = "europe-west1";
 const db = () => admin.firestore();
 
 // --- Sender config (swap FROM to a verified-domain address for production) ---
-const FROM = "Sift Receipts <onboarding@resend.dev>";
+const FROM = "Sift Receipts <receipts@avisotech.org>";
 const REPLY_TO = "raymondtshoeu@gmail.com";
 
 const rand = (n) => Math.round(Number(n) || 0);

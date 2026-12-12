@@ -81,7 +81,6 @@ async function handleChargeSuccess(data) {
   if (purpose === "trip") return settleTripCharge(data);
   if (purpose === "debt") return settleDebtPayment(data);
   if (purpose === "driver_debt") return settleDriverDebt(data);
-  if (purpose === "wallet_topup") return settleWalletTopup(data);
   if (purpose === "parcel") return settleParcelCharge(data);
   logger.info("charge.success ignored (no/unknown purpose)", {
     reference: data.reference,
@@ -118,41 +117,6 @@ async function settleDriverDebt(data) {
       amount,
       method: "card",
       type: "driver_debt_payment",
-      status: "success",
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-  });
-}
-
-/** Rider topped up their wallet: credit the balance + record the entry. */
-async function settleWalletTopup(data) {
-  const uid = data.metadata?.uid;
-  if (!uid) return;
-  const amount = paystack.toZar(data.amount);
-  const walletRef = db().collection("wallets").doc(uid);
-
-  await db().runTransaction(async (txn) => {
-    txn.set(
-      walletRef,
-      {
-        balance: admin.firestore.FieldValue.increment(amount),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    );
-    txn.set(walletRef.collection("entries").doc(), {
-      type: "topup",
-      reference: data.reference,
-      amount,
-      balanceDelta: amount,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-    txn.set(db().collection("transactions").doc(data.reference), {
-      reference: data.reference,
-      riderId: uid,
-      amount,
-      method: "card",
-      type: "wallet_topup",
       status: "success",
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
@@ -366,43 +330,6 @@ exports.initCardSetup = onCall(
     } catch (e) {
       logger.error("initCardSetup failed", e?.message);
       throw new HttpsError("internal", "Could not start card setup.");
-    }
-  }
-);
-
-/**
- * Rider tops up their Sift wallet. Paystack checkout (purpose 'wallet_topup');
- * the webhook credits the wallet balance on success.
- */
-exports.initWalletTopup = onCall(
-  { region: REGION, secrets: [SECRET] },
-  async (req) => {
-    const uid = req.auth?.uid;
-    if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
-    const amount = Number(req.data?.amount);
-    if (!amount || amount < 20) {
-      throw new HttpsError("invalid-argument", "Minimum top-up is R20.");
-    }
-    if (amount > 5000) {
-      throw new HttpsError("invalid-argument", "Maximum top-up is R5000.");
-    }
-    const email =
-      req.data?.email ||
-      (await db().collection("users").doc(uid).get()).data()?.email ||
-      `${uid}@rider.sift.app`;
-
-    const reference = `wallet_${uid}_${Date.now()}`;
-    try {
-      const data = await paystack.initializeTransaction({
-        email,
-        amountZar: amount,
-        reference,
-        metadata: { purpose: "wallet_topup", uid },
-      });
-      return { authorizationUrl: data.authorization_url, reference };
-    } catch (e) {
-      logger.error("initWalletTopup failed", e?.message);
-      throw new HttpsError("internal", "Could not start the top-up.");
     }
   }
 );

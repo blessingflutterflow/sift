@@ -294,7 +294,7 @@ exports.pickUpParcel = onCall({ region: REGION }, async (req) => {
 
 /**
  * Resolve one drop-off (delivered or failed). When every stop is resolved the
- * parcel settles + completes. Cash/wallet settle inside the txn; card returns a
+ * parcel settles + completes. Cash settles inside the txn; card returns a
  * flag so the charge is initiated afterwards.
  */
 async function resolveStop(uid, parcelId, stopIndex, patch) {
@@ -329,17 +329,9 @@ async function resolveStop(uid, parcelId, stopIndex, patch) {
     const nextPending = stops.findIndex((x) => x.status === "pending");
     const allResolved = nextPending === -1;
 
-    // Wallet needs reading before any write.
     const method = r.paymentMethod || "cash";
     const finalFare =
       typeof r.quotedFare === "number" ? r.quotedFare : r.fare || 0;
-    let walletRef = null;
-    let walletPaid = false;
-    if (allResolved && method === "wallet") {
-      walletRef = db().collection("wallets").doc(r.senderId);
-      const w = await txn.get(walletRef);
-      walletPaid = (w.data()?.balance || 0) >= finalFare;
-    }
 
     const update = {
       stops,
@@ -360,14 +352,7 @@ async function resolveStop(uid, parcelId, stopIndex, patch) {
     update.driverEarning = driverEarning;
 
     const cash = method === "cash";
-    const wallet = method === "wallet";
-    update.paymentStatus = cash
-      ? "cash"
-      : wallet
-        ? walletPaid
-          ? "paid"
-          : "due"
-        : "processing";
+    update.paymentStatus = cash ? "cash" : "processing";
     txn.update(ref, update);
 
     if (cash) {
@@ -388,34 +373,6 @@ async function resolveStop(uid, parcelId, stopIndex, patch) {
         commission,
         driverEarning,
         balanceDelta: commission,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-    }
-
-    if (wallet && walletPaid) {
-      txn.set(
-        walletRef,
-        {
-          balance: admin.firestore.FieldValue.increment(-finalFare),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
-      txn.set(walletRef.collection("entries").doc(), {
-        type: "parcel_payment",
-        parcelId,
-        amount: finalFare,
-        balanceDelta: -finalFare,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-      txn.set(db().collection("ledgers").doc(uid).collection("entries").doc(), {
-        type: "parcel_earning_wallet",
-        parcelId,
-        method: "wallet",
-        finalFare,
-        commission,
-        driverEarning,
-        balanceDelta: 0,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
       });
     }

@@ -47,7 +47,16 @@ exports.seedDemoAccounts = onRequest(
         try {
           user = await admin.auth().getUserByPhoneNumber(d.phone);
         } catch (_) {
-          user = await admin.auth().createUser({ phoneNumber: d.phone });
+          user = await admin.auth().createUser({
+            phoneNumber: d.phone,
+            email: d.email,
+          });
+        }
+        // Login moved to email OTP — make sure the Auth record carries the
+        // email too, so getUserByEmail() resolves to this same seeded uid
+        // (not a fresh blank account) for both old and already-seeded demos.
+        if (user.email !== d.email) {
+          user = await admin.auth().updateUser(user.uid, { email: d.email });
         }
 
         const patch = {
