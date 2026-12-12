@@ -22,10 +22,6 @@ workflows:
     scripts:
       - name: Get Flutter packages
         script: flutter packages pub get
-      - name: Install CocoaPods dependencies
-        script: |
-          cd ios
-          pod install
       - name: Set up code signing
         script: |
           keychain initialize
