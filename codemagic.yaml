@@ -12,9 +12,7 @@ workflows:
         bundle_identifier: za.co.sift.app
       vars:
         BUNDLE_ID: "za.co.sift.app"
-        # TODO: fill in the numeric "Apple ID" of the app (App Store Connect
-        # → App Information → "Apple ID" field — NOT the bundle identifier).
-        APP_STORE_APPLE_ID: 0000000000
+        APP_STORE_APPLE_ID: 6818911649
       flutter: stable
       xcode: latest
       cocoapods: default
