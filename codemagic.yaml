@@ -1,0 +1,49 @@
+workflows:
+  ios-release:
+    name: Sift iOS Release
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    working_directory: sift_app
+    integrations:
+      app_store_connect: sift_app_store_connect
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: za.co.sift.app
+      vars:
+        BUNDLE_ID: "za.co.sift.app"
+        # TODO: fill in the numeric "Apple ID" of the app (App Store Connect
+        # → App Information → "Apple ID" field — NOT the bundle identifier).
+        APP_STORE_APPLE_ID: 0000000000
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "ios-*"
+          include: true
+    scripts:
+      - name: Get Flutter packages
+        script: flutter packages pub get
+      - name: Install CocoaPods dependencies
+        script: |
+          cd ios
+          pod install
+      - name: Set up code signing (fetches/creates certs + profile automatically)
+        script: xcode-project use-profiles
+      - name: Build and bump the build number past the last TestFlight upload
+        script: |
+          LAST_BUILD_NUMBER=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          flutter build ipa --release \
+            --build-number=$((LAST_BUILD_NUMBER + 1)) \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
