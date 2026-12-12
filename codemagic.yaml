@@ -29,8 +29,12 @@ workflows:
         script: |
           cd ios
           pod install
-      - name: Set up code signing (fetches/creates certs + profile automatically)
-        script: xcode-project use-profiles
+      - name: Set up code signing
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
       - name: Build and bump the build number past the last TestFlight upload
         script: |
           LAST_BUILD_NUMBER=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
