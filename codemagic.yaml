@@ -28,12 +28,14 @@ workflows:
           app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
           keychain add-certificates
           xcode-project use-profiles
-      - name: Build and bump the build number past the last TestFlight upload
+      - name: Build Flutter iOS app and bump the build number past the last TestFlight upload
         script: |
           LAST_BUILD_NUMBER=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
-          flutter build ipa --release \
-            --build-number=$((LAST_BUILD_NUMBER + 1)) \
-            --export-options-plist=/Users/builder/export_options.plist
+          flutter build ios --release --no-codesign \
+            --build-number=$((LAST_BUILD_NUMBER + 1))
+      - name: Archive and export the signed IPA
+        script: |
+          xcode-project build-ipa --workspace ios/Runner.xcworkspace --scheme Runner
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
