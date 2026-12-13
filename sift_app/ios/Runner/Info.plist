@@ -38,6 +38,8 @@
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Sift uses your microphone for in-app voice calls between riders and drivers.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Sift uses your camera to capture your ID and a selfie for identity verification, and to take photos for parcel deliveries.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
