@@ -38,6 +38,14 @@
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Sift uses your microphone for in-app voice calls between riders and drivers.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Sift uses your camera to capture your ID and a selfie for identity verification, and to take photos for parcel deliveries.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Sift needs access to your photo library so you can choose an existing photo for your ID or profile picture.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Sift uses your location to match you with nearby drivers, calculate fares, and show live trip progress.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Sift uses your location to track trip progress and match you with nearby drivers, even when the app is in the background during an active trip.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
