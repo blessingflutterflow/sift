@@ -49,3 +49,41 @@ workflows:
         auth: integration
         submit_to_testflight: true
         submit_to_app_store: false
+
+  # No Mac or iPhone on hand: build for the simulator, launch it on the
+  # Codemagic Mac, and keep a screenshot + logs as artifacts to check the
+  # app actually renders.
+  ios-simulator-test:
+    name: Sift iOS Simulator Test
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    working_directory: sift_app
+    environment:
+      vars:
+        BUNDLE_ID: "za.co.sift.app"
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: flutter packages pub get
+      - name: Build for the iOS simulator
+        script: flutter build ios --simulator --debug
+      - name: Launch on a simulator and capture screenshots + logs
+        script: |
+          mkdir -p /tmp/sim
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "Using simulator $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch --console-pty "$UDID" "$BUNDLE_ID" > /tmp/sim/app_console.log 2>&1 &
+          sleep 20
+          xcrun simctl io "$UDID" screenshot /tmp/sim/screenshot_20s.png
+          sleep 25
+          xcrun simctl io "$UDID" screenshot /tmp/sim/screenshot_45s.png
+          xcrun simctl spawn "$UDID" log show --last 3m --style compact \
+            --predicate 'process == "Runner"' > /tmp/sim/system.log 2>&1 || true
+          tail -n 80 /tmp/sim/app_console.log || true
+    artifacts:
+      - /tmp/sim/*
