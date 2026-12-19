@@ -50,6 +50,34 @@ workflows:
         submit_to_testflight: true
         submit_to_app_store: false
 
+  # Submits a build that's already uploaded to App Store Connect for full App
+  # Store review — no rebuild. Set the version/build to submit below.
+  ios-submit-review:
+    name: Sift iOS Submit for App Store Review
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: sift_app_store_connect
+    environment:
+      vars:
+        APP_STORE_APPLE_ID: 6818911649
+        SUBMIT_VERSION: "1.0.2"
+        SUBMIT_BUILD_NUMBER: "6"
+        WHATS_NEW: "Fixes an issue where the app could open to a blank white screen on iPhone."
+    scripts:
+      - name: Submit the uploaded build for App Store review
+        script: |
+          BUILD_ID=$(app-store-connect builds list \
+            --app-id "$APP_STORE_APPLE_ID" \
+            --build-version-number "$SUBMIT_BUILD_NUMBER" \
+            --pre-release-version "$SUBMIT_VERSION" \
+            --json | python3 -c "import json,sys; print(json.load(sys.stdin)[0]['id'])")
+          echo "Submitting $SUBMIT_VERSION ($SUBMIT_BUILD_NUMBER), build id $BUILD_ID"
+          app-store-connect builds submit-to-app-store "$BUILD_ID" \
+            --version-string "$SUBMIT_VERSION" \
+            --release-type AFTER_APPROVAL \
+            --whats-new "$WHATS_NEW"
+
   # No Mac or iPhone on hand: build for the simulator, launch it on the
   # Codemagic Mac, and keep a screenshot + logs as artifacts to check the
   # app actually renders.
